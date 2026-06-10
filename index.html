@@ -53,13 +53,18 @@
     var forceMultiplier = 1.0;
     var appliedEffects = [];
     var levelGraphics = [];
+    var levelObjects = [];
+    var levelColliders = [];
     var levelKeys = ['level1', 'level2', 'level3'];
-var currentLevelKey;
+    var currentLevelKey;
 
     function preload ()
     {
         this.load.image('sky', 'assets/backgrounds/space3.png');
         this.load.image('red', 'assets/particles/red.png');
+        this.load.image('player_left', 'assets/sprites/player/player_left.png');
+        this.load.image('player_up', 'assets/sprites/player/player_up.png');
+        this.load.image('player_right', 'assets/sprites/player/player_right.png');
         this.load.text('level1', 'level1.txt');
         this.load.text('level2', 'level2.txt');
         this.load.text('level3', 'level3.txt');
@@ -79,21 +84,36 @@ var currentLevelKey;
         p.setOrigin(0.5, 0.5);
 
         p.body.setSize(p.displayWidth, p.displayHeight);
-        p.body.setOffset(-p.displayWidth / 2 + 15, -39);
+        p.body.setOffset(-p.displayWidth / 2 + 15, -36);
+
+        levelObjects.push(p);
 
         var g = scene.add.graphics();
         g.fillStyle(0x00ff00, 1);
         g.fillRect(p.x - p.displayWidth / 2, p.y - p.displayHeight / 2, p.displayWidth, p.displayHeight);
         levelGraphics.push(g);
 
-        scene.physics.add.collider(square, p, function (squareObj, platformObj) {
+        var collider = scene.physics.add.collider(square, p, function (squareObj, platformObj) {
             if (squareObj.body.touching.down && platformObj.body.touching.up) {
                 square.setVelocity(0, 0);
                 onGround = true;
             }
         });
+        levelColliders.push(collider);
 
         return p;
+    }
+
+    function updatePlayerTexture() {
+        if (!square) return;
+
+        if (aimAngle < -120) {
+            square.setTexture('player_left');
+        } else if (aimAngle > -60) {
+            square.setTexture('player_right');
+        } else {
+            square.setTexture('player_up');
+        }
     }
 
     function loadLevel(scene, levelData) {
@@ -129,13 +149,14 @@ var currentLevelKey;
                     finishLine.setOrigin(0.5, 0.5);
                     finishLine.body.setSize(finishLine.displayWidth, finishLine.displayHeight);
                     finishLine.body.setOffset(-finishLine.displayWidth / 2 + 15, -finishLine.displayHeight / 2 + 15);
+                    levelObjects.push(finishLine);
 
                     var fg = scene.add.graphics();
                     fg.fillStyle(0xffffff, 1);
                     fg.fillRect(finishLine.x - finishLine.displayWidth/2, finishLine.y - finishLine.displayHeight/2, finishLine.displayWidth, finishLine.displayHeight);
                     levelGraphics.push(fg);
 
-                    scene.physics.add.overlap(square, finishLine, function (sq, f) {
+                    var overlap = scene.physics.add.overlap(square, finishLine, function (sq, f) {
                         if (!finishReached) {
                             finishReached = true;
                             console.log("Finish reached!");
@@ -146,20 +167,31 @@ var currentLevelKey;
                             showEffectChoices(scene);
                         }
                     }, null, scene);
+                    levelColliders.push(overlap);
                 }
             }
         }
     }
 
     function clearLevel(scene) {
-        var bodies = scene.physics.world.bodies.entries.slice();
-        bodies.forEach(function(body) {
-            if (body.gameObject && body.gameObject !== square) {
-                body.gameObject.destroy();
+        levelColliders.forEach(function(c) {
+            if (c && c.destroy) {
+                c.destroy();
             }
         });
+        levelColliders = [];
+
+        levelObjects.forEach(function(obj) {
+            if (obj && obj.destroy) {
+                obj.destroy();
+            }
+        });
+        levelObjects = [];
+
         levelGraphics.forEach(function(g) { g.destroy(); });
         levelGraphics = [];
+
+        finishLine = null;
     }
 
     function sample(array, n) {
@@ -237,7 +269,8 @@ var currentLevelKey;
         squareGraphics.fillRect(0, 0, squareSize, squareSize);
         squareGraphics.generateTexture('square', squareSize, squareSize);
         squareGraphics.destroy();
-        square = this.physics.add.image(350, 100, 'square');
+        square = this.physics.add.image(350, 100, 'player_up');
+        square.setDisplaySize(squareSize, squareSize);
         square.setCollideWorldBounds(true);
         square.setImmovable(false);
         square.body.setAllowGravity(true);
@@ -393,6 +426,8 @@ var currentLevelKey;
                 aimAngle += 1.8;
             }
             aimAngle = Phaser.Math.Clamp(aimAngle, -170, -10);
+
+            updatePlayerTexture();
         }
 
         aimGraphics.clear();
@@ -437,3 +472,13 @@ var currentLevelKey;
     </script>
 </body>
 </html>
+
+<!-- <!DOCTYPE html>
+<html>
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.15.1/dist/phaser-arcade-physics.min.js"></script>
+</head>
+<body>
+    <script type="module" src="./src/main.js"></script>
+</body>
+</html> -->
