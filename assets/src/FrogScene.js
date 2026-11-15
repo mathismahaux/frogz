@@ -1,5 +1,4 @@
 import { loadLevel, clearLevel, getRandomLevelKey } from './levelLoader.js';
-// import { effectsPool, showEffectChoices } from './effects.js';
 
 export default class FrogScene extends Phaser.Scene {
     constructor() {
@@ -47,7 +46,6 @@ export default class FrogScene extends Phaser.Scene {
     }
 
     create () {
- //       this.effectsPool = effectsPool;
         this.currentLevelKey = getRandomLevelKey();
         this.particles = this.add.particles('red');
 
@@ -131,8 +129,6 @@ export default class FrogScene extends Phaser.Scene {
                 this.aimAngle += 1.8;
             }
             this.aimAngle = Phaser.Math.Clamp(this.aimAngle, -170, -10);
-
-            //updatePlayerTexture();
         }
 
         this.aimGraphics.clear();
@@ -201,26 +197,4 @@ export default class FrogScene extends Phaser.Scene {
         this.finishReached = false;
         this.onGround = false;
     }
-
-/*     updatePlayerTexture() {
-        if (!this.square) return;
-
-        if (this.aimAngle < -120) {
-            this.square.setTexture('player_left');
-        } else if (this.aimAngle > -60) {
-            this.square.setTexture('player_right');
-        } else {
-            this.square.setTexture('player_up');
-        }
-    }
-
-    destroyChoiceUI() {
-        if (!this.choiceUI) return;
-        this.choiceUI.overlay.destroy();
-        this.choiceUI.bg.destroy();
-        this.choiceUI.title.destroy();
-        this.choiceUI.hint.destroy();
-        this.choiceUI.buttons.forEach(function(b){ b.rect.destroy(); b.nameText.destroy(); b.descText.destroy(); });
-        this.choiceUI = null;
-    } */
 }

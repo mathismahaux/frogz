@@ -2,6 +2,25 @@ export function getRandomLevelKey() {
   return ['level1','level2','level3'][Math.floor(Math.random()*3)];
 }
 
+export function loadNextLevel(scene) {
+    clearLevel(scene);
+    
+    scene.currentLevelKey = getRandomLevelKey();
+    const levelData = scene.cache.text.get(scene.currentLevelKey);
+    
+    loadLevel(scene, levelData);
+    
+    if (scene.square && scene.square.body) {
+        scene.square.body.enable = true;
+        scene.square.setVelocity(0, 0);
+        scene.square.x = 350;
+        scene.square.y = 100;
+    }
+    
+    scene.finishReached = false;
+    scene.onGround = false;
+}
+
 export function loadLevel(scene, levelData) {
     function makePlatform(scene, x, y, displayWidth, displayHeight) {
         displayWidth = displayWidth || 200;
@@ -80,7 +99,10 @@ export function loadLevel(scene, levelData) {
                             scene.square.setVelocity(0, 0);
                             scene.square.body.enable = false;
                         }
-                        showEffectChoices(scene);
+
+                        scene.time.delayedCall(2000, () => {
+                            loadNextLevel(scene);
+                        });
                     }
                 }, null, scene);
                 scene.levelColliders.push(overlap);
