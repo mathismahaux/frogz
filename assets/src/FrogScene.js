@@ -94,6 +94,56 @@ export default class FrogScene extends Phaser.Scene {
         this.leftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
         this.rightKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
         this.resetKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R);
+
+        this.forceMultiplier = 1;
+        this.maxHold = 500;
+        this.reverseControls = false;
+        this.appliedEffects = [];
+
+        this.effectsPool = [
+            {
+                id: 'weak_jump',
+                title: 'Weak Jump',
+                description: 'Jump force is reduced',
+                apply: (scene) => {
+                    scene.forceMultiplier *= 0.75;
+                }
+            },
+            {
+                id: 'short_charge',
+                title: 'Short Charge',
+                description: 'Maximum charge time is reduced',
+                apply: (scene) => {
+                    scene.maxHold = Math.max(150, scene.maxHold * 0.75);
+                }
+            },
+            {
+                id: 'heavy_gravity',
+                title: 'Heavy Gravity',
+                description: 'Gravity is increased',
+                apply: (scene) => {
+                    scene.physics.world.gravity.y += 300;
+                }
+            },
+            {
+                id: 'tiny_frog',
+                title: 'Tiny Frog',
+                description: 'The player becomes smaller',
+                apply: (scene) => {
+                    scene.squareSize = 45;
+                    scene.square.setDisplaySize(45, 45);
+                    scene.square.body.setSize(45, 45);
+                }
+            },
+            {
+                id: 'reverse_controls',
+                title: 'Reverse Controls',
+                description: 'Left and right controls are swapped',
+                apply: (scene) => {
+                    scene.reverseControls = true;
+                }
+            }
+        ];
     }
 
     update () {
@@ -123,10 +173,10 @@ export default class FrogScene extends Phaser.Scene {
 
         if (this.onGround) {
             if (this.leftKey.isDown) {
-                this.aimAngle -= 1.8;
+                this.aimAngle += this.reverseControls ? 1.8 : -1.8;
             }
             if (this.rightKey.isDown) {
-                this.aimAngle += 1.8;
+                this.aimAngle += this.reverseControls ? -1.8 : 1.8;
             }
             this.aimAngle = Phaser.Math.Clamp(this.aimAngle, -170, -10);
         }
@@ -162,6 +212,7 @@ export default class FrogScene extends Phaser.Scene {
         if (this.isCharging && this.spaceKey.isUp) {
             var holdTime = Phaser.Math.Clamp(this.time.now - this.holdStart, 0, this.maxHold);
             var force = Phaser.Math.Linear(100, 600, holdTime / this.maxHold);
+            force *= this.forceMultiplier;
             var rad = Phaser.Math.DegToRad(this.aimAngle);
             var vx = Math.cos(rad) * force;
             var vy = Math.sin(rad) * force;
@@ -172,15 +223,15 @@ export default class FrogScene extends Phaser.Scene {
     }
 
     applyChoice(choice) {
-        console.log("Applying effect:", choice.id);
         choice.apply(this);
         this.appliedEffects.push(choice.id);
 
-        destroyChoiceUI();
+        this.destroyChoiceUI();
         clearLevel(this);
 
         this.currentLevelKey = getRandomLevelKey();
-        var levelData = scene.cache.text.get(this.currentLevelKey);
+        const levelData = this.cache.text.get(this.currentLevelKey);
+
         if (!levelData) {
             console.error('Failed to load level text for', this.currentLevelKey);
             return;
@@ -194,7 +245,96 @@ export default class FrogScene extends Phaser.Scene {
             this.square.x = 350;
             this.square.y = 100;
         }
+
         this.finishReached = false;
         this.onGround = false;
+    }
+
+    showEffectChoices() {
+        this.destroyChoiceUI();
+
+        const availableEffects = this.effectsPool.filter(
+            effect => !this.appliedEffects.includes(effect.id)
+        );
+
+        if (availableEffects.length === 0) {
+            this.effectsPool.forEach(effect => {
+                effect.applied = false;
+            });
+            availableEffects.push(...this.effectsPool);
+        }
+
+        const shuffled = Phaser.Utils.Array.Shuffle([...availableEffects]);
+        this.currentChoices = shuffled.slice(0, 3);
+
+        this.choiceUI = this.add.container(
+            this.cameras.main.width / 2,
+            this.cameras.main.height / 2
+        );
+
+        this.choiceUI.setScrollFactor(0);
+        this.choiceUI.setDepth(2000);
+
+        const panel = this.add.rectangle(0, 0, 520, 380, 0x111111, 0.95);
+        panel.setStrokeStyle(4, 0xffffff);
+
+        const title = this.add.text(0, -145, 'Choose a negative effect', {
+            fontFamily: 'Arial',
+            fontSize: '28px',
+            color: '#ffffff'
+        }).setOrigin(0.5);
+
+        this.choiceUI.add([panel, title]);
+
+        this.currentChoices.forEach((choice, index) => {
+            const y = -70 + index * 100;
+
+            const card = this.add.rectangle(
+                0,
+                y,
+                440,
+                75,
+                0x333333,
+                1
+            );
+
+            card.setStrokeStyle(2, 0xffcc00);
+            card.setInteractive({ useHandCursor: true });
+
+            const name = this.add.text(-190, y - 20, choice.title, {
+                fontFamily: 'Arial',
+                fontSize: '22px',
+                color: '#ffff00'
+            });
+
+            const description = this.add.text(-190, y + 12, choice.description, {
+                fontFamily: 'Arial',
+                fontSize: '16px',
+                color: '#cccccc'
+            });
+
+            card.on('pointerover', () => {
+                card.setFillStyle(0x555555);
+            });
+
+            card.on('pointerout', () => {
+                card.setFillStyle(0x333333);
+            });
+
+            card.on('pointerdown', () => {
+                this.applyChoice(choice);
+            });
+
+            this.choiceUI.add([card, name, description]);
+        });
+    }
+
+    destroyChoiceUI() {
+        if (this.choiceUI) {
+            this.choiceUI.destroy(true);
+            this.choiceUI = null;
+        }
+
+        this.currentChoices = [];
     }
 }

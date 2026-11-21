@@ -100,9 +100,7 @@ export function loadLevel(scene, levelData) {
                             scene.square.body.enable = false;
                         }
 
-                        scene.time.delayedCall(2000, () => {
-                            loadNextLevel(scene);
-                        });
+                        scene.showEffectChoices();
                     }
                 }, null, scene);
                 scene.levelColliders.push(overlap);
