@@ -74,7 +74,8 @@ export default class FrogScene extends Phaser.Scene {
         this.squareGraphics.generateTexture('square', this.squareSize, this.squareSize);
         this.squareGraphics.destroy();
 
-        this.square = this.physics.add.image(350, 100, 'player_up');
+        this.playerTexture = 'player_up';
+        this.square = this.physics.add.image(350, 100, this.playerTexture);
         this.square.setDisplaySize(this.squareSize, this.squareSize);
         this.square.setCollideWorldBounds(true);
         this.square.setImmovable(false);
@@ -185,6 +186,22 @@ export default class FrogScene extends Phaser.Scene {
         if (this.onGround) {
             this.aimGraphics.lineStyle(3, 0xffff00, 1);
             var rad = Phaser.Math.DegToRad(this.aimAngle);
+
+            const direction = Math.cos(Phaser.Math.DegToRad(this.aimAngle));
+            let texture = 'player_up';
+
+            if (direction < -0.35) {
+                texture = 'player_left';
+            } else if (direction > 0.35) {
+                texture = 'player_right';
+            }
+
+            if (this.playerTexture !== texture) {
+                this.playerTexture = texture;
+                this.square.setTexture(texture);
+                this.square.setDisplaySize(this.squareSize, this.squareSize);
+            }
+
             var sx = this.square.x;
             var sy = this.square.y;
             var ex = sx + Math.cos(rad) * this.aimLength;
